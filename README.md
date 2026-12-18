@@ -1,6 +1,6 @@
 # ar0x
 
-An independent, minimal browser foundation. Desktop uses Electron, React and TypeScript; Android uses Kotlin, Compose and the system Android WebView. Searches go to the Brave Search website using a normal URL. There is no account requirement, cloud backend or paid API. This is an early foundation, not a production-ready browser.
+An independent, minimal browser foundation. Desktop uses Electron, React and TypeScript; Android uses Kotlin, Compose and the system Android WebView. The local ar0x start page uses DuckDuckGo by default; Google and Bing can be selected in Settings. Searches use ordinary URLs. There is no account requirement, cloud backend or paid API. This is an early foundation, not a production-ready browser.
 
 ## Desktop
 
@@ -33,7 +33,7 @@ Set `ANDROID_HOME` or configure the SDK through Android Studio. The debug APK is
 * Desktop tabs have independent navigation histories but share a persistent Electron session partition (and therefore cookies); tab URLs and the active tab are restored from local storage. This is not per-tab cookie isolation or private browsing. Website data uses a persistent Electron session partition. Android uses WebView's persistent cookies and DOM storage, including third-party cookies for website compatibility. Cookies can track users across sites. HTTP is permitted for explicitly entered HTTP URLs and links; it is not encrypted. No TLS errors are bypassed.
 * Android enables JavaScript for ordinary websites but exposes no JavaScript interface. File and content access are disabled, and external schemes are not opened. WebView popups, downloads, file uploads, and runtime permission prompts are not implemented. Android WebView is not a full Chrome browser and some sites or authentication providers may reject embedded browsers.
 * No user-agent spoofing or security bypass is used. Google sign-in may reject Electron or WebView, and compatibility is **not established**. Sessions persist only as allowed by the site and platform; session cookies, explicit sign-out, storage clearing, and site policies can change that behavior.
-* Milestone 2 is incomplete: Android still has one tab; bookmarks, browsing history, download management, settings, private browsing, progress indicators and favicons are not implemented. Desktop tab restore and popup handling need runtime verification. No ad/tracker blocking or ar0x Shield control is implemented. An isolated, inactive Shield rules/settings prototype is described in [the design notes](docs/shield-design.md).
+* Milestone 2 is incomplete: Android still has one tab; full bookmark management, browsing history, download management, general settings, private browsing, progress indicators and favicons are not implemented. Basic local bookmarks, frequently visited sites and search-provider settings are available on the new tab page. Desktop tab restore and popup handling need runtime verification. No ad/tracker blocking or ar0x Shield control is implemented. An isolated, inactive Shield rules/settings prototype is described in [the design notes](docs/shield-design.md).
 
 ## Verification and manual acceptance
 
@@ -41,7 +41,7 @@ In the development environment, desktop TypeScript/Vite build, address unit test
 
 On each supported desktop and an Android device/emulator, verify before release:
 
-1. Search for a phrase and confirm the Brave results URL; open an HTTPS site and an explicit HTTP site, then test back, forward and reload.
+1. Search for a phrase and confirm the selected provider’s results URL; open an HTTPS site and an explicit HTTP site, then test back, forward and reload.
 2. Sign into a test site that sets persistent cookies, fully quit and relaunch the app, and check that the session remains. Repeat after signing out; don't use production credentials for testing.
 3. Try Google sign-in with a disposable test account, recording platform, versions, the exact flow, and any rejection. Do not alter identity or circumvent security checks.
 4. Check unsupported schemes and website permission requests do not gain privileged access. Exercise popup-dependent login flows separately.
@@ -57,3 +57,5 @@ Desktop lockfile metadata was checked: dependencies declare MIT, ISC, Apache-2.0
 ## Privacy and release status
 
 See [privacy information](PRIVACY.md) and [Shield design notes](docs/shield-design.md). No installable desktop release builds or Android APK/AAB were produced or verified in this environment. This is not a final release.
+
+The new tab page is local. Use the star in the toolbar to add or remove a bookmark, and open a new tab to see bookmarks, frequently visited sites, and search settings. Frequency counts and bookmarks are stored locally; clearing controls are not yet implemented. The supplied ar0x artwork is used for the application icon and start page.
