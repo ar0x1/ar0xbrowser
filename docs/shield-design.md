@@ -1,0 +1,16 @@
+# Shield investigation and prototype (not active)
+
+**No request blocking or Shield UI is enabled in either application.** The desktop `electron/shield` code is an isolated, unit-tested experiment; it is not wired to Electron's network session, a list downloader, application settings, or a user interface. It must not be advertised as protection. Nothing in it detects malicious domains or provides a blocked-request counter.
+
+The experimental matcher accepts only host-anchored network rules of the exact form `||host^` and `@@||host^`. A rule matches that host and its subdomains, with exceptions taking precedence. Rules with options, paths, cosmetic selectors, wildcards or other syntax are skipped, not approximated. This is a tiny subset of EasyList/ABP, not a replacement for a maintained filter engine and not suitable for claiming EasyList support. The prototype settings use exact HTTP(S) origins (scheme, host and port), not registrable domains: an exception for `https://example.com` does not apply to its subdomains, HTTP, or another port. Default ports and hostname case are normalized by the URL parser. There is no UI or persisted settings file in the running application.
+
+## Candidate sources and licenses
+
+* [EasyList and EasyPrivacy](https://easylist.to/pages/licence.html) are dual-licensed GPL-3.0-or-later or CC BY-SA 3.0-or-later, with attribution to “The EasyList authors (https://easylist.to/)”. Other referenced lists can have different licenses. No list content is included or downloaded by this project. Before distributing or caching lists, choose a license, preserve required attribution and notices, and review applicable obligations.
+* [Ghostery's adblocker](https://github.com/ghostery/adblocker) is an MPL-2.0 candidate for desktop; its compatibility, full dependency notices, list update model, Electron integration and exception semantics still require review. It has not been added as a dependency. No malicious-domain feed has been selected or reviewed.
+
+## Integration work before claiming protection
+
+Select and license-review a maintained engine and feeds. Implement list provenance, validation, size limits, atomic cache replacement, update failures and status, and secure network downloads; do not replace working lists with incomplete or invalid data. Design request attribution to the correct top-level site and tab (including redirects, service workers and navigation races) before enforcing exceptions and reporting actual cancellation counts. Build controls with explicit global defaults and per-origin overrides; surface unavailable or stale protection instead of implying it is active. Test compatibility and fallback behavior on real websites. Protect settings and list update operations behind validated IPC; remote content must never get access to privileged APIs.
+
+Android WebView's [`shouldInterceptRequest`](https://developer.android.com/reference/android/webkit/WebViewClient#shouldInterceptRequest(android.webkit.WebView,%20android.webkit.WebResourceRequest)) is called off the UI thread, does not cover `javascript:` or `blob:` URLs or Android asset/resource URLs, and sees only the initial URL of a redirect chain. It must not be described as complete interception. Service workers and other network paths need separate investigation and device tests. No Android filtering is implemented yet.

@@ -33,7 +33,7 @@ Set `ANDROID_HOME` or configure the SDK through Android Studio. The debug APK is
 * Desktop tabs have independent navigation histories but share a persistent Electron session partition (and therefore cookies); tab URLs and the active tab are restored from local storage. This is not per-tab cookie isolation or private browsing. Website data uses a persistent Electron session partition. Android uses WebView's persistent cookies and DOM storage, including third-party cookies for website compatibility. Cookies can track users across sites. HTTP is permitted for explicitly entered HTTP URLs and links; it is not encrypted. No TLS errors are bypassed.
 * Android enables JavaScript for ordinary websites but exposes no JavaScript interface. File and content access are disabled, and external schemes are not opened. WebView popups, downloads, file uploads, and runtime permission prompts are not implemented. Android WebView is not a full Chrome browser and some sites or authentication providers may reject embedded browsers.
 * No user-agent spoofing or security bypass is used. Google sign-in may reject Electron or WebView, and compatibility is **not established**. Sessions persist only as allowed by the site and platform; session cookies, explicit sign-out, storage clearing, and site policies can change that behavior.
-* Milestone 2 is incomplete: Android still has one tab; bookmarks, browsing history, download management, settings, private browsing, progress indicators and favicons are not implemented. Desktop tab restore and popup handling need runtime verification. No ad/tracker blocking or ar0x Shield control is implemented.
+* Milestone 2 is incomplete: Android still has one tab; bookmarks, browsing history, download management, settings, private browsing, progress indicators and favicons are not implemented. Desktop tab restore and popup handling need runtime verification. No ad/tracker blocking or ar0x Shield control is implemented. An isolated, inactive Shield rules/settings prototype is described in [the design notes](docs/shield-design.md).
 
 ## Verification and manual acceptance
 
@@ -53,3 +53,7 @@ On each supported desktop and an Android device/emulator, verify before release:
 ## Dependency licenses
 
 Desktop lockfile metadata was checked: dependencies declare MIT, ISC, Apache-2.0, BSD-3-Clause, BlueOak-1.0.0 or CC-BY-4.0 licenses. Electron and Chromium bundle additional third-party notices in their distributions; retain those notices when distributing. Android's direct AndroidX, Kotlin and Android Gradle Plugin dependencies are Apache-2.0; JUnit is EPL-1.0. Android transitive dependency and bundled notice review remains necessary after a successful Gradle resolution, before distribution. Recheck all licenses and security advisories when updating dependencies.
+
+## Privacy and release status
+
+See [privacy information](PRIVACY.md) and [Shield design notes](docs/shield-design.md). No installable desktop release builds or Android APK/AAB were produced or verified in this environment. This is not a final release.
