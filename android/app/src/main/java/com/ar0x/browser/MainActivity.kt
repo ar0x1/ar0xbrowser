@@ -100,13 +100,15 @@ fun BrowserScreen(savedState: Bundle?, onBrowser: (WebView) -> Unit) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = { settingsOpen = !settingsOpen }) { Text("Settings") } }
                     if (settingsOpen) {
+                        Text("Settings · ar0xium", style = MaterialTheme.typography.titleMedium)
                         Text("Search provider")
                         listOf("duckduckgo" to "DuckDuckGo", "google" to "Google", "bing" to "Bing").forEach { (id, label) ->
                             Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = provider == id, onClick = { provider = id; prefs.edit().putString("provider", id).apply() }); Text(label) }
                         }
+                        Text("About ar0xium · 0.1.0")
                     }
-                    Image(painterResource(R.drawable.ar0x), contentDescription = "ar0x emblem", modifier = Modifier.size(160.dp))
-                    Text("ar0x.", style = MaterialTheme.typography.headlineLarge); Text("Browse on your own terms.")
+                    Image(painterResource(R.drawable.ar0x), contentDescription = "ar0xium emblem", modifier = Modifier.size(160.dp))
+                    Text("ar0xium", style = MaterialTheme.typography.headlineLarge); Text("Browse on your own terms.")
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), singleLine = true, label = { Text("Search the web") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { navigate(query); query = "" }))
                     Spacer(Modifier.height(20.dp)); Text("Bookmarks", style = MaterialTheme.typography.titleMedium)
                     if (bookmarks.isEmpty()) Text("Save a page with the star above.")

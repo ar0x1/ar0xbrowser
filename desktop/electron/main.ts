@@ -5,6 +5,11 @@ import { resolveAddress, isSearchProvider } from './address';
 import { readLocal, saveLocal, recordVisit, type LocalData } from './local';
 import { HOME, isWebUrl, isTabUrl, restoredTabs } from './tabs';
 
+// Preserve the existing Electron profile (cookies, tabs and bookmarks) after renaming.
+// The original package name was used as Electron's default userData directory.
+app.setPath('userData', path.join(app.getPath('appData'), 'ar0x-desktop'));
+app.setName('ar0xium');
+
 const TOOLBAR_HEIGHT = 122;
 type Tab = { id: number; view: WebContentsView; url: string; title: string; homeBack: boolean };
 let window: BrowserWindow | null = null;
@@ -80,7 +85,7 @@ function closeTab(id: number) {
   saveTabs(); notify();
 }
 function createWindow() {
-  const win = new BrowserWindow({ width: 1200, height: 800, minWidth: 500, minHeight: 300,
+  const win = new BrowserWindow({ title: 'ar0xium', width: 1200, height: 800, minWidth: 500, minHeight: 300,
     backgroundColor: '#111111', icon: path.join(__dirname, '../public/ar0x.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   window = win;
   win.on('resize', resize);
