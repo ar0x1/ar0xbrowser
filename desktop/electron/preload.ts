@@ -4,6 +4,10 @@ contextBridge.exposeInMainWorld('browser', {
   back: () => ipcRenderer.send('browser:command', 'back'),
   forward: () => ipcRenderer.send('browser:command', 'forward'),
   reload: () => ipcRenderer.send('browser:command', 'reload'),
+  stop: () => ipcRenderer.send('browser:command', 'stop'),
+  newTab: () => ipcRenderer.send('browser:command', 'new-tab'),
+  selectTab: (id: number) => ipcRenderer.send('browser:command', 'select-tab', id),
+  closeTab: (id: number) => ipcRenderer.send('browser:command', 'close-tab', id),
   onState: (callback: (state: unknown) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, state: unknown) => callback(state);
     ipcRenderer.on('browser:state', listener);

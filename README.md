@@ -29,11 +29,11 @@ Set `ANDROID_HOME` or configure the SDK through Android Studio. The debug APK is
 
 ## Architecture and limitations
 
-* Desktop chrome is a local, CSP-restricted renderer with a narrow preload bridge. Websites run in a separate sandboxed `WebContentsView`, without Node.js or the app preload; IPC commands are accepted only from the chrome. Website permissions are denied by default. HTTP(S) navigation is allowed, while other schemes are blocked. Popup requests are opened in the same view, so flows relying on a popup/opener relationship may not work.
-* Desktop website data uses a persistent Electron session partition. Android uses WebView's persistent cookies and DOM storage, including third-party cookies for website compatibility. Cookies can track users across sites. HTTP is permitted for explicitly entered HTTP URLs and links; it is not encrypted. No TLS errors are bypassed.
+* Desktop chrome is a local, CSP-restricted renderer with a narrow preload bridge. Websites run in a separate sandboxed `WebContentsView`, without Node.js or the app preload; IPC commands are accepted only from the chrome. Website permissions are denied by default. HTTP(S) navigation is allowed, while other schemes are blocked. Popup requests for HTTP(S) URLs open in a new tab, without an opener relationship, so some login flows may not work.
+* Desktop tabs have independent navigation histories but share a persistent Electron session partition (and therefore cookies); tab URLs and the active tab are restored from local storage. This is not per-tab cookie isolation or private browsing. Website data uses a persistent Electron session partition. Android uses WebView's persistent cookies and DOM storage, including third-party cookies for website compatibility. Cookies can track users across sites. HTTP is permitted for explicitly entered HTTP URLs and links; it is not encrypted. No TLS errors are bypassed.
 * Android enables JavaScript for ordinary websites but exposes no JavaScript interface. File and content access are disabled, and external schemes are not opened. WebView popups, downloads, file uploads, and runtime permission prompts are not implemented. Android WebView is not a full Chrome browser and some sites or authentication providers may reject embedded browsers.
 * No user-agent spoofing or security bypass is used. Google sign-in may reject Electron or WebView, and compatibility is **not established**. Sessions persist only as allowed by the site and platform; session cookies, explicit sign-out, storage clearing, and site policies can change that behavior.
-* No ad/tracker blocking or ar0x Shield control is implemented in this milestone.
+* Milestone 2 is incomplete: Android still has one tab; bookmarks, browsing history, download management, settings, private browsing, progress indicators and favicons are not implemented. Desktop tab restore and popup handling need runtime verification. No ad/tracker blocking or ar0x Shield control is implemented.
 
 ## Verification and manual acceptance
 
@@ -45,6 +45,10 @@ On each supported desktop and an Android device/emulator, verify before release:
 2. Sign into a test site that sets persistent cookies, fully quit and relaunch the app, and check that the session remains. Repeat after signing out; don't use production credentials for testing.
 3. Try Google sign-in with a disposable test account, recording platform, versions, the exact flow, and any rejection. Do not alter identity or circumvent security checks.
 4. Check unsupported schemes and website permission requests do not gain privileged access. Exercise popup-dependent login flows separately.
+
+### Authentication investigation
+
+[Google's OAuth policies](https://developers.google.com/identity/protocols/oauth2/policies) prohibit directing Google OAuth authorization requests to embedded user agents under the developer's control. [RFC 8252](https://datatracker.ietf.org/doc/rfc8252/) recommends external user agents for native app OAuth. A system browser or Android Custom Tab may be appropriate for a native app's own OAuth flow, but authenticating in a separate browser does not automatically transfer its cookies into ar0x. No such flow has been implemented or verified here; do not assume Google, Gmail, YouTube or Microsoft account compatibility.
 
 ## Dependency licenses
 
