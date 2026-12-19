@@ -306,12 +306,24 @@ fun BrowserScreen(savedState: Bundle?, onBrowser: (WebView, Boolean) -> Unit) {
                         if (downloads.isEmpty()) Text("No downloads yet.")
                         downloads.forEach { item ->
                             val status = when (item.status) { DownloadManager.STATUS_PENDING -> "Pending"; DownloadManager.STATUS_RUNNING -> "Downloading"; DownloadManager.STATUS_PAUSED -> "Paused"; DownloadManager.STATUS_SUCCESSFUL -> "Completed"; else -> "Failed" }
-                            Text(item.name, style = MaterialTheme.typography.bodyMedium)
-                            Text("$status · ${item.received.coerceAtLeast(0) / 1024} KB" + if (item.total > 0) " / ${item.total / 1024} KB" else "")
-                            if (item.status == DownloadManager.STATUS_SUCCESSFUL) TextButton(onClick = { if (!downloadManager.open(item.id)) downloadMessage = "No app could open this file." }) { Text("Open") }
-                            if (item.status == DownloadManager.STATUS_PENDING || item.status == DownloadManager.STATUS_RUNNING || item.status == DownloadManager.STATUS_PAUSED) TextButton(onClick = { downloadManager.cancel(item.id) }) { Text("Cancel") }
+                            val thumbnail by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = item.id, key2 = item.status) {
+                                value = if (item.status == DownloadManager.STATUS_SUCCESSFUL) withContext(Dispatchers.IO) { downloadManager.thumbnail(item.id, item.name) } else null
+                            }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (thumbnail != null) {
+                                    Image(thumbnail!!.asImageBitmap(), contentDescription = "Preview of ${item.name}", contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp))
+                                } else {
+                                    Box(Modifier.size(72.dp).background(Color(0xFF303035)), contentAlignment = Alignment.Center) { Text("File") }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.name, style = MaterialTheme.typography.bodyMedium)
+                                    Text("$status · ${item.received.coerceAtLeast(0) / 1024} KB" + if (item.total > 0) " / ${item.total / 1024} KB" else "")
+                                    if (item.status == DownloadManager.STATUS_SUCCESSFUL) TextButton(onClick = { if (!downloadManager.open(item.id)) downloadMessage = "No app could open this file." }) { Text("Open") }
+                                    if (item.status == DownloadManager.STATUS_PENDING || item.status == DownloadManager.STATUS_RUNNING || item.status == DownloadManager.STATUS_PAUSED) TextButton(onClick = { downloadManager.cancel(item.id) }) { Text("Cancel") }
+                                }
+                            }
                         }
-                        Text("Downloads are saved on this device. Some sites require sign-in and may not permit downloads in this browser.")
                     }
                     if (panel == "Tools") TextButton(onClick = { settingsOpen = false; if (!home) webView.reload() }) { Text("Reload page") }
                     if (panel == "About") {
