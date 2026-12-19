@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -83,7 +84,7 @@ fun BrowserScreen(savedState: Bundle?, onBrowser: (WebView) -> Unit) {
             onBrowser(this)
         }
     }
-    fun navigate(input: String) { resolveAddress(input, provider)?.let { editing = false; home = false; webView.loadUrl(it) } }
+    fun navigate(input: String) { resolveAddress(input, provider)?.let { editing = false; settingsOpen = false; home = false; webView.loadUrl(it) } }
     BackHandler(enabled = !home) { if (webView.canGoBack()) webView.goBack() else { home = true; url = "" } }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Column(Modifier.fillMaxSize().background(Color(0xFF111111))) {
@@ -97,27 +98,31 @@ fun BrowserScreen(savedState: Bundle?, onBrowser: (WebView) -> Unit) {
             OutlinedTextField(value = url, onValueChange = { editing = true; url = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), singleLine = true,
                 label = { Text("Search or enter address") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { navigate(url) }))
             if (home) {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = { settingsOpen = !settingsOpen }) { Text("Settings") } }
-                    if (settingsOpen) {
-                        Text("Settings · ar0xium", style = MaterialTheme.typography.titleMedium)
-                        Text("Search provider")
-                        listOf("duckduckgo" to "DuckDuckGo", "google" to "Google", "bing" to "Bing").forEach { (id, label) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = provider == id, onClick = { provider = id; prefs.edit().putString("provider", id).apply() }); Text(label) }
-                        }
-                        Text("About ar0xium · 0.1.0")
+                Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
+                    Image(painterResource(R.drawable.home_wallpaper), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
+                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 20.dp).background(Color(0xE6101012), MaterialTheme.shapes.medium), singleLine = true,
+                        placeholder = { Text("Search the web or enter a URL") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { navigate(query); query = "" }))
+                    IconButton(onClick = { settingsOpen = !settingsOpen }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
+                        Image(painterResource(R.drawable.ar0x), contentDescription = "Open settings", modifier = Modifier.fillMaxSize())
                     }
-                    Image(painterResource(R.drawable.ar0x), contentDescription = "ar0xium emblem", modifier = Modifier.size(160.dp))
-                    Text("ar0xium", style = MaterialTheme.typography.headlineLarge); Text("Browse on your own terms.")
-                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), singleLine = true, label = { Text("Search the web") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { navigate(query); query = "" }))
-                    Spacer(Modifier.height(20.dp)); Text("Bookmarks", style = MaterialTheme.typography.titleMedium)
-                    if (bookmarks.isEmpty()) Text("Save a page with the star above.")
-                    bookmarks.sorted().forEach { item -> Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { navigate(item) }, modifier = Modifier.weight(1f)) { Text(item, maxLines = 1) }; TextButton(onClick = { bookmarks = bookmarks - item; prefs.edit().putStringSet("bookmarks", bookmarks).apply() }) { Text("×") } } }
-                    Spacer(Modifier.height(20.dp)); Text("Frequently visited", style = MaterialTheme.typography.titleMedium)
-                    val sites = visits.keys().asSequence().toList().sortedByDescending { visits.optInt(it) }.take(8)
-                    if (sites.isEmpty()) Text("Your frequently visited sites will appear here.")
-                    sites.forEach { site -> TextButton(onClick = { navigate(site) }) { Text(site) } }
-                }
+                    if (settingsOpen) {
+                        Column(Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 12.dp, start = 12.dp, bottom = 12.dp).fillMaxWidth().widthIn(max = 380.dp).fillMaxHeight(0.8f).background(Color(0xF51B1B1E), MaterialTheme.shapes.medium).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                            Text("Settings", style = MaterialTheme.typography.titleMedium)
+                            Text("Search provider")
+                            listOf("duckduckgo" to "DuckDuckGo", "google" to "Google", "bing" to "Bing", "brave" to "Brave Search").forEach { (id, label) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = provider == id, onClick = { provider = id; prefs.edit().putString("provider", id).apply() }); Text(label) }
+                            }
+                            Text("Bookmarks", style = MaterialTheme.typography.titleMedium)
+                            if (bookmarks.isEmpty()) Text("No bookmarks yet.")
+                            bookmarks.sorted().forEach { item -> Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { settingsOpen = false; navigate(item) }, modifier = Modifier.weight(1f)) { Text(item, maxLines = 1) }; TextButton(onClick = { bookmarks = bookmarks - item; prefs.edit().putStringSet("bookmarks", bookmarks).apply() }) { Text("×") } } }
+                            Spacer(Modifier.height(16.dp)); Text("Frequently visited", style = MaterialTheme.typography.titleMedium)
+                            val sites = visits.keys().asSequence().toList().sortedByDescending { visits.optInt(it) }.take(8)
+                            if (sites.isEmpty()) Text("No frequently visited sites yet.")
+                            sites.forEach { site -> TextButton(onClick = { settingsOpen = false; navigate(site) }) { Text(site) } }
+                            Spacer(Modifier.height(16.dp)); Text("About ar0xium · 0.1.0")
+                        }
+                    }
             } else AndroidView(factory = { webView }, modifier = Modifier.weight(1f).fillMaxWidth())
         }
     }

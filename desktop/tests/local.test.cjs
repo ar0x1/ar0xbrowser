@@ -5,9 +5,9 @@ const { HOME, restoredTabs } = require('../dist-electron/tabs.js');
 test('local preferences, bookmarks and visits persist', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ar0x-local-'));
   try { const file = path.join(dir, 'data.json'); const data = readLocal(file); assert.equal(data.provider, 'duckduckgo');
-    data.provider = 'bing'; data.bookmarks.push({ url: 'https://example.com/', title: 'Example', count: 0 });
+    data.provider = 'brave'; data.bookmarks.push({ url: 'https://example.com/', title: 'Example', count: 0 });
     recordVisit(data, 'https://example.com/one', ''); recordVisit(data, 'https://example.com/two', '');
-    saveLocal(file, data); const restored = readLocal(file); assert.equal(restored.provider, 'bing'); assert.equal(restored.bookmarks[0].title, 'Example'); assert.equal(restored.visits[0].count, 2);
+    saveLocal(file, data); const restored = readLocal(file); assert.equal(restored.provider, 'brave'); assert.equal(restored.bookmarks[0].title, 'Example'); assert.equal(restored.visits[0].count, 2);
     assert.deepEqual(restoredTabs({ urls: [HOME], active: 0 }), { urls: [HOME], active: 0 });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
