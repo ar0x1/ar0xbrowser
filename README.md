@@ -1,6 +1,6 @@
 # ar0xium
 
-An independent, minimal browser foundation. Desktop uses Electron, React and TypeScript; Android uses Kotlin, Compose and the system Android WebView. The local ar0xium start page uses DuckDuckGo by default; Google and Bing can be selected in Settings. Searches use ordinary URLs. There is no account requirement, cloud backend or paid API. This is an early foundation, not a production-ready browser.
+An independent, minimal browser foundation. Desktop uses Electron, React and TypeScript; Android uses Kotlin, Compose and the system Android WebView. The local ar0xium start page uses DuckDuckGo by default; Google, Bing and Brave Search can be selected in Settings. Searches use ordinary URLs. There is no account requirement, cloud backend or paid API. This is an early foundation, not a production-ready browser.
 
 ## Desktop
 
@@ -58,7 +58,7 @@ Desktop lockfile metadata was checked: dependencies declare MIT, ISC, Apache-2.0
 
 See [privacy information](PRIVACY.md) and [Shield design notes](docs/shield-design.md). No installable desktop release builds or Android APK/AAB were produced or verified in this environment. This is not a final release.
 
-The new tab page is local. Use the star in the toolbar to add or remove a bookmark, and open a new tab to see bookmarks, frequently visited sites, and search settings. Frequency counts and bookmarks are stored locally; clearing controls are not yet implemented. The supplied ar0xium artwork is used for the application icon and start page.
+The new tab page is local. Use the star in the toolbar to add or remove a bookmark, and open a new tab and select the logo in the corner to access bookmarks, frequently visited sites, and search settings. The new tab background uses a bundled wallpaper; wallpaper selection is not yet available. Frequency counts and bookmarks are stored locally; clearing controls are not yet implemented. The supplied ar0xium artwork is used for the application icon and start page.
 
 ### Identity and existing data
 
