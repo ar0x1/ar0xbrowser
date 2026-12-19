@@ -24,3 +24,8 @@
 .download-value { font-size:9px; font-variant-numeric:tabular-nums; color:#eee; }
 @keyframes download-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .download-spinner { animation:none; } }
+
+.welcome { position:absolute; left:0; right:0; bottom:100%; margin:0 0 24px; text-align:center; font-size:clamp(24px, 3.2vw, 38px); line-height:1.2; font-weight:400; letter-spacing:-.035em; color:#f5f3fa; text-shadow:0 2px 22px #000, 0 0 36px #8869c866; animation:welcome-breathe 5s ease-in-out infinite; }
+.welcome span { font-weight:650; color:#ded1f7; }
+@keyframes welcome-breathe { 0%, 100% { opacity:.84; transform:translateY(0); } 50% { opacity:1; transform:translateY(-4px); } }
+@media (prefers-reduced-motion:reduce) { .welcome { animation:none; } }

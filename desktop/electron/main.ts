@@ -88,12 +88,14 @@ function closeTab(id: number) {
   saveTabs(); notify();
 }
 function createWindow() {
-  const win = new BrowserWindow({ title: 'ar0xium', width: 1200, height: 800, minWidth: 500, minHeight: 300,
+  const win = new BrowserWindow({ title: ' ', width: 1200, height: 800, minWidth: 500, minHeight: 300,
     backgroundColor: '#111111', icon: path.join(__dirname, '../public/ar0x.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   window = win;
   win.on('resize', resize);
   win.on('close', saveTabs);
   win.on('closed', () => { for (const tab of tabs) tab.view.webContents.close(); tabs = []; activeId = 0; if (window === win) window = null; });
+  // Keep the native title bar free of text, including after the UI page loads.
+  win.on('page-title-updated', event => event.preventDefault());
   win.webContents.on('did-finish-load', notify);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', event => event.preventDefault());
