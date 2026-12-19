@@ -17,14 +17,26 @@ export function isCustomImage(value: unknown): value is string {
 export type Site = { url: string; title: string; count: number };
 export type HistoryEntry = { id: string; url: string; time: number };
 export type DownloadRecord = { id: string; filename: string; received: number; total: number; state: string; time: number; path?: string };
-export type LocalData = { provider: SearchProvider; wallpaper: Wallpaper; customWallpaper?: string; bookmarks: Site[]; visits: Site[]; history: HistoryEntry[]; downloads: DownloadRecord[] };
+// Retain legacy saved bookmarks on disk without exposing the removed feature.
+export type LocalData = { provider: SearchProvider; wallpaper: Wallpaper; customWallpaper?: string; bookmarks: Site[]; history: HistoryEntry[]; downloads: DownloadRecord[] };
 export function readLocal(file: string): LocalData {
   let data: Partial<LocalData> = {}; try { data = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch { /* first run */ }
   const clean = (items: unknown): Site[] => Array.isArray(items) ? items.filter(x => x && typeof x.url === 'string' && isWebUrl(x.url) && typeof x.title === 'string' && typeof x.count === 'number' && Number.isFinite(x.count)).slice(0, 100) : [];
   const customWallpaper = isCustomImage(data.customWallpaper) ? data.customWallpaper : undefined;
-  return { provider: isSearchProvider(data.provider) ? data.provider : 'duckduckgo', wallpaper: isWallpaper(data.wallpaper) && (data.wallpaper !== 'custom' || customWallpaper) ? data.wallpaper : 'obsidian', customWallpaper, bookmarks: clean(data.bookmarks), visits: clean(data.visits),
+  return { provider: isSearchProvider(data.provider) ? data.provider : 'duckduckgo', wallpaper: isWallpaper(data.wallpaper) && (data.wallpaper !== 'custom' || customWallpaper) ? data.wallpaper : 'obsidian', customWallpaper, bookmarks: clean(data.bookmarks),
     history: Array.isArray(data.history) ? data.history.filter(x => x && typeof x.id === 'string' && typeof x.url === 'string' && isWebUrl(x.url) && typeof x.time === 'number' && Number.isFinite(x.time)).slice(0, 500) : [],
     downloads: Array.isArray(data.downloads) ? data.downloads.filter(x => x && typeof x.id === 'string' && typeof x.filename === 'string' && typeof x.received === 'number' && typeof x.total === 'number' && typeof x.state === 'string' && typeof x.time === 'number').slice(0, 100).map(x => ({ id: x.id, filename: x.filename, received: x.received, total: x.total, state: x.state === 'progressing' ? 'interrupted' : x.state, time: x.time, path: typeof x.path === 'string' ? x.path : undefined })) : [] };
 }
 export function saveLocal(file: string, data: LocalData) { try { fs.writeFileSync(file + '.tmp', JSON.stringify(data), { mode: 0o600 }); fs.renameSync(file + '.tmp', file); return true; } catch (err) { console.error('Could not save local data:', err); return false; } }
-export function recordVisit(data: LocalData, url: string, title: string) { if (!isWebUrl(url)) return; const origin = new URL(url).origin; const old = data.visits.find(x => x.url === origin); if (old) { old.count++; old.title = title || new URL(origin).hostname; } else data.visits.push({ url: origin, title: title || new URL(origin).hostname, count: 1 }); data.visits.sort((a,b) => b.count - a.count); data.visits = data.visits.slice(0, 100); }
+// Remove only the obsolete frequency data, preserving history and other settings.
+export function removeLegacyVisits(file: string): void {
+  try {
+    const data: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.hasOwn(data, 'visits')) return;
+    delete (data as Record<string, unknown>).visits;
+    fs.writeFileSync(file + '.tmp', JSON.stringify(data), { mode: 0o600 });
+    fs.renameSync(file + '.tmp', file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.error('Could not remove old frequency data:', error);
+  }
+}
