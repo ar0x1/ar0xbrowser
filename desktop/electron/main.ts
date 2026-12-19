@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { resolveAddress, isSearchProvider } from './address';
-import { readLocal, saveLocal, recordVisit, isWallpaper, isCustomImage, type LocalData } from './local';
+import { readLocal, saveLocal, removeLegacyVisits, isWallpaper, isCustomImage, type LocalData } from './local';
 import { HOME, isWebUrl, isTabUrl, restoredTabs } from './tabs';
 
 // Preserve the existing Electron profile (cookies, tabs and bookmarks) after renaming.
@@ -37,7 +37,7 @@ function notify() {
   const contents = tab.view.webContents;
   window.webContents.send('browser:state', {
     tabs: tabs.map(t => ({ id: t.id, title: t.title || t.url, active: t.id === activeId, loading: t.view.webContents.isLoading() })),
-    home: tab.url === HOME, provider: local.provider, wallpaper: local.wallpaper, customWallpaper: local.customWallpaper, bookmarks: local.bookmarks, visits: local.visits.slice(0, 8), history: local.history, downloads: local.downloads,
+    home: tab.url === HOME, provider: local.provider, wallpaper: local.wallpaper, customWallpaper: local.customWallpaper, history: local.history, downloads: local.downloads,
     url: tab.url === HOME ? '' : tab.url, canGoBack: tab.url !== HOME && (contents.navigationHistory.canGoBack() || tab.homeBack),
     canGoForward: tab.url === HOME ? isWebUrl(contents.getURL()) : contents.navigationHistory.canGoForward(), loading: contents.isLoading()
   });
@@ -62,7 +62,7 @@ function addTab(url = HOME, select = true) {
   const tab: Tab = { id: nextId++, view, url, title: '', homeBack: url === HOME };
   tabs.push(tab);
   const contents = view.webContents;
-  const updateUrl = () => { const next = contents.getURL(); if (isWebUrl(next)) { tab.url = next; recordVisit(local, next, ''); local.history.unshift({ id: randomUUID(), url: next, time: Date.now() }); local.history = local.history.slice(0, 500); save(); } resize(); saveTabs(); notify(); };
+  const updateUrl = () => { const next = contents.getURL(); if (isWebUrl(next)) { tab.url = next; local.history.unshift({ id: randomUUID(), url: next, time: Date.now() }); local.history = local.history.slice(0, 500); save(); } resize(); saveTabs(); notify(); };
   contents.on('did-navigate', updateUrl);
   contents.on('did-navigate-in-page', updateUrl);
   contents.on('page-title-updated', (_event, title) => { tab.title = title; notify(); });
@@ -108,6 +108,7 @@ function createWindow() {
   saveTabs();
 }
 app.whenReady().then(() => {
+  removeLegacyVisits(localPath());
   local = readLocal(localPath());
   const browserSession = session.fromPartition('persist:browser');
   browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -125,7 +126,7 @@ app.whenReady().then(() => {
     if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) return 'Access denied.';
     try {
       await browserSession.clearStorageData(); await browserSession.clearCache();
-      local.history = []; local.visits = []; if (!save()) return 'Site data was cleared, but local history could not be saved.'; notify(); return '';
+      local.history = []; if (!save()) return 'Site data was cleared, but local history could not be saved.'; notify(); return '';
     } catch { return 'Could not clear browsing data.'; }
   });
   ipcMain.handle('wallpaper:upload', (event, value: unknown) => {
@@ -142,14 +143,12 @@ app.whenReady().then(() => {
     if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) return;
     const contents = current()?.view.webContents;
     if (command === 'delete-history' && typeof value === 'string') { local.history = local.history.filter(item => item.id !== value); save(); notify(); }
-    else if (command === 'clear-history') { local.history = []; local.visits = []; save(); notify(); }
+    else if (command === 'clear-history') { local.history = []; save(); notify(); }
     else if (command === 'show-download' && typeof value === 'string') { const entry = local.downloads.find(item => item.id === value && item.state === 'completed'); if (entry?.path && path.isAbsolute(entry.path) && fs.existsSync(entry.path)) shell.showItemInFolder(entry.path); }
     else if (command === 'cancel-download' && typeof value === 'string') activeDownloads.get(value)?.cancel();
     else if (command === 'overlay' && (value === 0 || value === 1)) { uiOverlay = value === 1; resize(); }
     else if (command === 'wallpaper' && isWallpaper(value) && (value !== 'custom' || !!local.customWallpaper)) { local.wallpaper = value; save(); notify(); }
     else if (command === 'provider' && isSearchProvider(value)) { local.provider = value; save(); notify(); }
-    else if (command === 'bookmark' && current() && isWebUrl(current()!.url)) { const tab = current()!; const index = local.bookmarks.findIndex(x => x.url === tab.url); if (index >= 0) local.bookmarks.splice(index, 1); else local.bookmarks.push({ url: tab.url, title: tab.title || new URL(tab.url).hostname, count: 0 }); save(); notify(); }
-    else if (command === 'remove-bookmark' && typeof value === 'string') { local.bookmarks = local.bookmarks.filter(x => x.url !== value); save(); notify(); }
     else if (command === 'new-tab') addTab();
     else if (command === 'select-tab' && typeof value === 'number') selectTab(value);
     else if (command === 'close-tab' && typeof value === 'number') closeTab(value);

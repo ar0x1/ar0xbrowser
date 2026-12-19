@@ -13,8 +13,6 @@ contextBridge.exposeInMainWorld('browser', {
   setWallpaper: (value: string) => ipcRenderer.send('browser:command', 'wallpaper', value),
   setOverlay: (open: boolean) => ipcRenderer.send('browser:command', 'overlay', open ? 1 : 0),
   setProvider: (value: string) => ipcRenderer.send('browser:command', 'provider', value),
-  bookmark: () => ipcRenderer.send('browser:command', 'bookmark'),
-  removeBookmark: (url: string) => ipcRenderer.send('browser:command', 'remove-bookmark', url),
   stop: () => ipcRenderer.send('browser:command', 'stop'),
   newTab: () => ipcRenderer.send('browser:command', 'new-tab'),
   selectTab: (id: number) => ipcRenderer.send('browser:command', 'select-tab', id),
