@@ -89,7 +89,7 @@ function closeTab(id: number) {
 }
 function createWindow() {
   const win = new BrowserWindow({ title: ' ', width: 1200, height: 800, minWidth: 500, minHeight: 300,
-    backgroundColor: '#111111', icon: path.join(__dirname, '../public/ar0x.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+    backgroundColor: '#000000', icon: path.join(__dirname, '../public/ar0x.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false } });
   window = win;
   win.on('resize', resize);
   win.on('close', saveTabs);

@@ -48,7 +48,7 @@ fun TabSwitcher(
         "black" -> Color.Black; "charcoal" -> Color(0xFF171719)
         "slate" -> Color(0xFF30333B); "violet" -> Color(0xFF241D32); else -> null
     }
-    Column(modifier.background(Color(0xFF151518)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(modifier.background(Color.Black).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).background(Color(0xFF66666A), RoundedCornerShape(50)))
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -61,7 +61,7 @@ fun TabSwitcher(
                 val selected = tab.id == activeId
                 val borderColor = animateColorAsState(if (selected) Color(0xFFB9A8DE) else Color(0xFF45454A), animationSpec = tween(200), label = "tab border color")
                 val borderWidth = animateDpAsState(if (selected) 2.dp else 1.dp, animationSpec = tween(200), label = "tab border width")
-                val cardColor = animateColorAsState(if (selected) Color(0xFF29262F) else Color(0xFF222226), animationSpec = tween(200), label = "tab card color")
+                val cardColor = animateColorAsState(if (selected) Color(0xFF100A18) else Color.Black, animationSpec = tween(200), label = "tab card color")
                 Column(Modifier.fillMaxWidth().background(cardColor.value, RoundedCornerShape(14.dp)).border(borderWidth.value, borderColor.value, RoundedCornerShape(14.dp)).clickable { onSelect(tab) }.padding(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -71,7 +71,7 @@ fun TabSwitcher(
                         IconButton(onClick = { onClose(tab) }, modifier = Modifier.size(40.dp).semantics { contentDescription = "Close ${if (tab.home) "New tab" else tab.title}" }) { Text("×") }
                     }
                     Spacer(Modifier.height(8.dp))
-                    Box(Modifier.fillMaxWidth().height(140.dp).background(Color(0xFF0C0C0E), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(140.dp).background(Color.Black, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                         if (tab.home) {
                             if (customImage != null) Image(customImage, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             else if (solidColor != null) Box(Modifier.fillMaxSize().background(solidColor))

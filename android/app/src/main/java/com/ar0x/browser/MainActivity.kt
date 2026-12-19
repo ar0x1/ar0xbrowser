@@ -17,6 +17,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,7 +49,7 @@ import java.net.URI
 class MainActivity : ComponentActivity() {
     private var browser: WebView? = null
     private var browserHome = true
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); getSharedPreferences("ar0x_local", 0).edit().remove("visits").apply(); setContent { BrowserScreen(savedInstanceState) { view, home -> browser = view; browserHome = home } } }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); window.statusBarColor = android.graphics.Color.BLACK; window.navigationBarColor = android.graphics.Color.BLACK; getSharedPreferences("ar0x_local", 0).edit().remove("visits").apply(); setContent { BrowserScreen(savedInstanceState) { view, home -> browser = view; browserHome = home } } }
     override fun onSaveInstanceState(outState: Bundle) { browser?.saveState(outState); outState.putBoolean("ar0x_active_home", browserHome); super.onSaveInstanceState(outState) }
     override fun onPause() { CookieManager.getInstance().flush(); browser?.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); browser?.onResume() }
@@ -187,8 +188,13 @@ fun BrowserScreen(savedState: Bundle?, onBrowser: (WebView, Boolean) -> Unit) {
     BackHandler(enabled = showTabs || settingsOpen || !home) {
         if (showTabs) showTabs = false else if (settingsOpen) settingsOpen = false else if (webView.canGoBack()) webView.goBack() else { activeTab.home = true; activeTab.url = "" }
     }
-    MaterialTheme(colorScheme = darkColorScheme()) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF111111))) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = Color.Black, surface = Color.Black, surfaceVariant = Color.Black,
+        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color.Black,
+        surfaceContainer = Color.Black, surfaceContainerHigh = Color.Black, surfaceContainerHighest = Color.Black,
+        surfaceTint = Color.Transparent, onBackground = Color.White, onSurface = Color.White
+    )) {
+        Column(Modifier.fillMaxSize().background(Color.Black)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 TextButton(modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp), onClick = { activeTab.home = true; activeTab.url = "" }) { Text("⌂") }
                 TextButton(modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp), onClick = { webView.goBack() }, enabled = !home && canBack) { Text("←") }
@@ -264,7 +270,7 @@ fun BrowserScreen(savedState: Bundle?, onBrowser: (WebView, Boolean) -> Unit) {
             if (showTabs) {
                 TabSwitcher(tabs = tabs, activeId = activeId, wallpaper = wallpaper, customRevision = customRevision, onSelect = { switchTab(it) }, onClose = { closeTab(it) }, onNewTab = { addTab() }, onDone = { showTabs = false }, modifier = Modifier.weight(1f).fillMaxWidth())
             } else if (settingsOpen) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF1B1B1E)).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(Color.Black).verticalScroll(rememberScrollState()).padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(panel, style = MaterialTheme.typography.titleMedium)
                         TextButton(onClick = { settingsOpen = false }) { Text("Close") }
@@ -313,7 +319,7 @@ fun BrowserScreen(savedState: Bundle?, onBrowser: (WebView, Boolean) -> Unit) {
                                 if (thumbnail != null) {
                                     Image(thumbnail!!.asImageBitmap(), contentDescription = "Preview of ${item.name}", contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp))
                                 } else {
-                                    Box(Modifier.size(72.dp).background(Color(0xFF303035)), contentAlignment = Alignment.Center) { Text("File") }
+                                    Box(Modifier.size(72.dp).background(Color.Black).border(1.dp, Color(0xFF706A78), MaterialTheme.shapes.small), contentAlignment = Alignment.Center) { Text("File") }
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
