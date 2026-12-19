@@ -1,5 +1,8 @@
 package com.ar0x.browser
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +59,10 @@ fun TabSwitcher(
         LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(tabs, key = { it.id }) { tab ->
                 val selected = tab.id == activeId
-                Column(Modifier.fillMaxWidth().background(Color(0xFF222226), RoundedCornerShape(14.dp)).border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFFB9A8DE) else Color(0xFF45454A), RoundedCornerShape(14.dp)).clickable { onSelect(tab) }.padding(10.dp)) {
+                val borderColor = animateColorAsState(if (selected) Color(0xFFB9A8DE) else Color(0xFF45454A), animationSpec = tween(200), label = "tab border color")
+                val borderWidth = animateDpAsState(if (selected) 2.dp else 1.dp, animationSpec = tween(200), label = "tab border width")
+                val cardColor = animateColorAsState(if (selected) Color(0xFF29262F) else Color(0xFF222226), animationSpec = tween(200), label = "tab card color")
+                Column(Modifier.fillMaxWidth().background(cardColor.value, RoundedCornerShape(14.dp)).border(borderWidth.value, borderColor.value, RoundedCornerShape(14.dp)).clickable { onSelect(tab) }.padding(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (tab.home) "New tab" else tab.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -29,3 +29,20 @@
 .welcome span { font-weight:650; color:#ded1f7; }
 @keyframes welcome-breathe { 0%, 100% { opacity:.84; transform:translateY(0); } 50% { opacity:1; transform:translateY(-4px); } }
 @media (prefers-reduced-motion:reduce) { .welcome { animation:none; } }
+
+/* Small, purposeful transitions keep the browser responsive without moving web content. */
+header button, .tabs button, .panel-action, .wallpaper, .menu button { transition:background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+header button:not(:disabled):hover, .tabs button:hover { background:#302d35; border-radius:7px; }
+header button:not(:disabled):active, .tabs button:active, .panel-action:active, .wallpaper:active { transform:scale(.95); }
+.tab { transition:background-color .2s ease; }
+.tab:not(.active):hover { background:#302f34; }
+.search { transition:border-color .22s ease, box-shadow .22s ease; }
+.search:focus-within { box-shadow:0 12px 40px #0006, 0 0 0 3px #b6a9d826; }
+.wallpaper:hover { background:#ffffff0b; border-color:#8c7ca9; transform:translateY(-2px); }
+.menu, .settings { transform-origin:top right; animation:panel-enter .2s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes panel-enter { from { opacity:0; transform:translateY(-6px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion:reduce) {
+  header button, .tabs button, .panel-action, .wallpaper, .menu button, .tab, .search { transition:none; }
+  .menu, .settings { animation:none; }
+  .wallpaper:hover, header button:not(:disabled):active, .tabs button:active, .panel-action:active, .wallpaper:active { transform:none; }
+}
