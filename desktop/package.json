@@ -1,8 +1,9 @@
 {
-  "name": "ar0x-desktop",
+  "name": "ar0xium-desktop",
   "version": "0.1.0",
+  "productName": "ar0xium",
   "private": true,
-  "description": "ar0x browser desktop foundation",
+  "description": "ar0xium browser desktop foundation",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "npm run build && electron .",
