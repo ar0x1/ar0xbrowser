@@ -1,8 +1,9 @@
-import { app, BrowserWindow, WebContentsView, ipcMain, session } from 'electron';
+import { app, BrowserWindow, WebContentsView, ipcMain, session, nativeImage, shell, type DownloadItem } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { resolveAddress, isSearchProvider } from './address';
-import { readLocal, saveLocal, recordVisit, type LocalData } from './local';
+import { readLocal, saveLocal, recordVisit, isWallpaper, isCustomImage, type LocalData } from './local';
 import { HOME, isWebUrl, isTabUrl, restoredTabs } from './tabs';
 
 // Preserve the existing Electron profile (cookies, tabs and bookmarks) after renaming.
@@ -17,7 +18,9 @@ let tabs: Tab[] = [];
 let activeId = 0;
 let nextId = 1;
 let restoring = false;
+let uiOverlay = false;
 let local: LocalData;
+const activeDownloads = new Map<string, DownloadItem>();
 const localPath = () => path.join(app.getPath('userData'), 'local.json');
 const save = () => saveLocal(localPath(), local);
 const filePath = () => path.join(app.getPath('userData'), 'tabs.json');
@@ -34,7 +37,7 @@ function notify() {
   const contents = tab.view.webContents;
   window.webContents.send('browser:state', {
     tabs: tabs.map(t => ({ id: t.id, title: t.title || t.url, active: t.id === activeId, loading: t.view.webContents.isLoading() })),
-    home: tab.url === HOME, provider: local.provider, bookmarks: local.bookmarks, visits: local.visits.slice(0, 8),
+    home: tab.url === HOME, provider: local.provider, wallpaper: local.wallpaper, customWallpaper: local.customWallpaper, bookmarks: local.bookmarks, visits: local.visits.slice(0, 8), history: local.history, downloads: local.downloads,
     url: tab.url === HOME ? '' : tab.url, canGoBack: tab.url !== HOME && (contents.navigationHistory.canGoBack() || tab.homeBack),
     canGoForward: tab.url === HOME ? isWebUrl(contents.getURL()) : contents.navigationHistory.canGoForward(), loading: contents.isLoading()
   });
@@ -42,7 +45,7 @@ function notify() {
 function resize() {
   if (!window) return;
   const [width, height] = window.getContentSize();
-  current()?.view.setVisible(current()?.url !== HOME);
+  current()?.view.setVisible(!uiOverlay && current()?.url !== HOME);
   current()?.view.setBounds({ x: 0, y: TOOLBAR_HEIGHT, width, height: Math.max(0, height - TOOLBAR_HEIGHT) });
 }
 function selectTab(id: number) {
@@ -59,7 +62,7 @@ function addTab(url = HOME, select = true) {
   const tab: Tab = { id: nextId++, view, url, title: '', homeBack: url === HOME };
   tabs.push(tab);
   const contents = view.webContents;
-  const updateUrl = () => { const next = contents.getURL(); if (isWebUrl(next)) { tab.url = next; recordVisit(local, next, ''); save(); } resize(); saveTabs(); notify(); };
+  const updateUrl = () => { const next = contents.getURL(); if (isWebUrl(next)) { tab.url = next; recordVisit(local, next, ''); local.history.unshift({ id: randomUUID(), url: next, time: Date.now() }); local.history = local.history.slice(0, 500); save(); } resize(); saveTabs(); notify(); };
   contents.on('did-navigate', updateUrl);
   contents.on('did-navigate-in-page', updateUrl);
   contents.on('page-title-updated', (_event, title) => { tab.title = title; notify(); });
@@ -109,10 +112,42 @@ app.whenReady().then(() => {
   const browserSession = session.fromPartition('persist:browser');
   browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   browserSession.setPermissionCheckHandler(() => false);
+  browserSession.on('will-download', (_event, item) => {
+    const id = randomUUID();
+    const filename = path.basename(item.getFilename()) || 'download';
+    item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('downloads'), filename) });
+    const record: LocalData['downloads'][number] = { id, filename, received: 0, total: item.getTotalBytes(), state: 'progressing', time: Date.now() };
+    activeDownloads.set(id, item); local.downloads.unshift(record); local.downloads = local.downloads.slice(0, 100); save(); notify();
+    item.on('updated', (_event, state) => { record.received = item.getReceivedBytes(); record.total = item.getTotalBytes(); record.state = state; notify(); });
+    item.once('done', (_event, state) => { record.received = item.getReceivedBytes(); record.total = item.getTotalBytes(); record.state = state; if (state === 'completed') record.path = item.getSavePath(); activeDownloads.delete(id); save(); notify(); });
+  });
+  ipcMain.handle('browser:clear-data', async event => {
+    if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) return 'Access denied.';
+    try {
+      await browserSession.clearStorageData(); await browserSession.clearCache();
+      local.history = []; local.visits = []; if (!save()) return 'Site data was cleared, but local history could not be saved.'; notify(); return '';
+    } catch { return 'Could not clear browsing data.'; }
+  });
+  ipcMain.handle('wallpaper:upload', (event, value: unknown) => {
+    if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || !isCustomImage(value)) return 'Choose a PNG, JPEG or WebP image under 3 MB.';
+    const image = nativeImage.createFromDataURL(value);
+    const size = image.getSize();
+    if (image.isEmpty() || !size.width || !size.height || size.width * size.height > 16000000) return 'Choose a valid image up to 16 megapixels.';
+    const old = { ...local };
+    local.customWallpaper = value; local.wallpaper = 'custom';
+    if (!saveLocal(localPath(), local)) { local = old; return 'Could not save the wallpaper.'; }
+    notify(); return '';
+  });
   ipcMain.on('browser:command', (event, command: string, value?: string | number) => {
     if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) return;
     const contents = current()?.view.webContents;
-    if (command === 'provider' && isSearchProvider(value)) { local.provider = value; save(); notify(); }
+    if (command === 'delete-history' && typeof value === 'string') { local.history = local.history.filter(item => item.id !== value); save(); notify(); }
+    else if (command === 'clear-history') { local.history = []; local.visits = []; save(); notify(); }
+    else if (command === 'show-download' && typeof value === 'string') { const entry = local.downloads.find(item => item.id === value && item.state === 'completed'); if (entry?.path && path.isAbsolute(entry.path) && fs.existsSync(entry.path)) shell.showItemInFolder(entry.path); }
+    else if (command === 'cancel-download' && typeof value === 'string') activeDownloads.get(value)?.cancel();
+    else if (command === 'overlay' && (value === 0 || value === 1)) { uiOverlay = value === 1; resize(); }
+    else if (command === 'wallpaper' && isWallpaper(value) && (value !== 'custom' || !!local.customWallpaper)) { local.wallpaper = value; save(); notify(); }
+    else if (command === 'provider' && isSearchProvider(value)) { local.provider = value; save(); notify(); }
     else if (command === 'bookmark' && current() && isWebUrl(current()!.url)) { const tab = current()!; const index = local.bookmarks.findIndex(x => x.url === tab.url); if (index >= 0) local.bookmarks.splice(index, 1); else local.bookmarks.push({ url: tab.url, title: tab.title || new URL(tab.url).hostname, count: 0 }); save(); notify(); }
     else if (command === 'remove-bookmark' && typeof value === 'string') { local.bookmarks = local.bookmarks.filter(x => x.url !== value); save(); notify(); }
     else if (command === 'new-tab') addTab();
